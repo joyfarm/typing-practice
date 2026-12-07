@@ -4,28 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>1분 타자 연습</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-  body { font-family: system-ui, "Malgun Gothic", sans-serif; max-width: 640px; margin: 48px auto; padding: 0 16px; }
-  .stats { display: flex; gap: 32px; font-size: 1.1rem; }
-  .stats b { font-size: 2rem; font-variant-numeric: tabular-nums; }
-  #target { font-size: 1.5rem; line-height: 1.8; padding: 16px; border: 1px solid #ccc; border-radius: 8px; white-space: pre-wrap; word-break: keep-all; }
-  .ok { color: #15803d; }
-  .bad { color: #b91c1c; background: #fee2e2; text-decoration: underline; }
-  input { box-sizing: border-box; width: 100%; font: inherit; font-size: 1.3rem; padding: 12px; }
-  button { font: inherit; padding: 10px 20px; margin-top: 16px; cursor: pointer; }
+  /* K-Modern Airbnb Design System 토큰 */
+  :root {
+    --primary: #FF385C; --primary-hover: #E01542; --primary-active: #C40D36; --primary-soft: #FFF0F3;
+    --ink: #191F28; --ink-2: #333D4B; --ink-4: #8B95A1;
+    --surface: #F9FAFB; --hairline: #E5E8EB; --border-strong: #D1D6DB;
+  }
+  body { font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; background: #fff; color: var(--ink); letter-spacing: -.01em; word-break: keep-all; max-width: 680px; margin: 0 auto; padding: 48px 16px; }
+  h1 { font-size: 32px; font-weight: 700; line-height: 1.35; letter-spacing: -.03em; text-align: center; margin: 0 0 32px; }
+  .card { background: #fff; border: 1px solid var(--hairline); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .stats .card { display: flex; flex-direction: column; align-items: center; padding: 16px 8px; background: var(--surface); border-radius: 16px; }
+  .stats b { font-size: 32px; font-weight: 700; line-height: 1.35; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .stats small { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+  progress { appearance: none; display: block; width: 100%; height: 8px; margin: 24px 0; border: 0; border-radius: 9999px; overflow: hidden; background: var(--hairline); }
+  progress::-webkit-progress-bar { background: var(--hairline); }
+  progress::-webkit-progress-value { background: var(--primary); }
+  progress::-moz-progress-bar { background: var(--primary); }
+  .practice { padding: 24px; border-radius: 24px; box-shadow: 0 6px 20px rgba(0, 0, 0, .08); }
+  #target { font-size: 22px; font-weight: 600; line-height: 1.7; letter-spacing: -.02em; margin: 0 0 16px; white-space: pre-wrap; }
+  .ok { background: rgba(4, 176, 102, .18); }
+  .bad { background: rgba(240, 68, 82, .22); text-decoration: underline 2px #F04452; }
+  input { box-sizing: border-box; width: 100%; height: 52px; font: inherit; font-size: 19px; color: var(--ink); padding: 0 16px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px; }
+  input::placeholder { font-size: 15px; color: var(--ink-4); }
+  input:focus { background: #fff; border-color: var(--ink); outline: 3px solid var(--primary-soft); }
+  input:disabled { background: var(--hairline); }
+  #result { text-align: center; font-size: 19px; font-weight: 600; min-height: 1.5em; margin: 24px 0 16px; }
+  button { display: block; margin: 0 auto; height: 52px; padding: 0 32px; font: inherit; font-size: 17px; font-weight: 600; color: #fff; background: var(--primary); border: 0; border-radius: 9999px; cursor: pointer; }
+  button:hover { background: var(--primary-hover); }
+  button:active { background: var(--primary-active); }
+  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 </style>
 </head>
 <body>
 <h1>1분 타자 연습</h1>
 <div class="stats">
-  <div>남은 시간 <b id="time"></b>초</div>
-  <div>CPM <b id="cpm"></b></div>
-  <div>WPM <b id="wpm"></b></div>
+  <div class="card"><b id="time"></b><small>남은 시간(초)</small></div>
+  <div class="card"><b id="cpm"></b><small>CPM</small></div>
+  <div class="card"><b id="wpm"></b><small>WPM</small></div>
 </div>
-<p id="target"></p>
-<form id="form">
-  <input id="input" aria-label="위 문장 따라 치기" placeholder="치기 시작하면 시간이 흐릅니다. 다음 문장은 Enter" autocomplete="off" spellcheck="false">
-</form>
+<progress id="bar" max="60" aria-label="남은 시간"></progress>
+<div class="card practice">
+  <p id="target"></p>
+  <form id="form">
+    <input id="input" aria-label="위 문장 따라 치기" placeholder="치면 시작 · 다음 문장은 Enter" autocomplete="off" spellcheck="false">
+  </form>
+</div>
 <p id="result" role="status"></p>
 <button id="restart" type="button">다시 시작</button>
 
@@ -90,6 +116,7 @@ function tick() {
   // 첫 1초는 나누는 값이 너무 작아 수치가 튀므로 1초로 고정
   const cpm = startedAt ? Math.round((done + correctStrokes()) * 60000 / Math.max(elapsed, 1000)) : 0;
   $('time').textContent = Math.ceil((LIMIT - elapsed) / 1000);
+  $('bar').value = (LIMIT - elapsed) / 1000;
   $('cpm').textContent = cpm;
   $('wpm').textContent = Math.round(cpm / 5);
   if (elapsed >= LIMIT) {
